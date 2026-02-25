@@ -1,0 +1,182 @@
+Nice, that’s actually perfect: you can use **Google’s “Antigravity” AI agent platform** as the core engine for your Virtual Campus Explorer and let it handle most of the “smart” logic (routing, Q&A, content, tools orchestration). [scetathon](https://www.scetathon.com/problems)
+
+Below is a concise roadmap adapted to your AI-first goal.
+
+***
+
+## 1. High-level concept with Antigravity
+
+You build a **Virtual Campus Explorer** where:
+
+- Frontend = simple Next.js/React app with 360 images, tree navigation, and chat/search UI. [scetathon](https://www.scetathon.com/problems)
+- Backend = thin Node/Express (or Next API routes) exposing your data as tools.  
+- Antigravity = central AI brain that:  
+  - Answers campus questions (AI guide).  
+  - Calls your “tools” (APIs) to fetch departments, rooms, equipment.  
+  - Generates and updates content for rooms/equipment.  
+  - Plans tours (“show me all labs for AI”).  
+
+In your pitch: “We used Google Antigravity AI as an **orchestrator agent** that dynamically calls our backend tools to drive the whole virtual tour.”
+
+***
+
+## 2. Data model and APIs (tools Antigravity will call)
+
+Minimal tables:
+
+- `Department(id, name, description, image_url)`  
+- `Room(id, department_id, name, type, floor, image_url, tags[])`  
+- `Equipment(id, room_id, name, description, specs_json, image_url)`  
+- `InfoTag(id, room_id, title, content, position_xy)`  
+- `AdminUser(id, email, password_hash, role)`
+
+Expose APIs as “tools”:
+
+- `GET /api/departments` – list departments  
+- `GET /api/rooms?departmentId=...` – list rooms  
+- `GET /api/room/:id` – room details + equipment + tags  
+- `POST /api/room` – create/update room (admin)  
+- `POST /api/equipment` – create/update equipment  
+- `GET /api/search?q=...` – keyword filter (fallback for AI)  
+
+Antigravity tools description example (for config):
+
+- Tool: `get_rooms_by_department(department_name)` → internally calls `/api/rooms`  
+- Tool: `get_equipment_in_room(room_name)` → calls `/api/room/:id`  
+- Tool: `create_room(data)` → calls `/api/room` (used when admin adds new spaces “without coding”). [scetathon](https://www.scetathon.com/problems)
+
+***
+
+## 3. Antigravity AI agent design
+
+Design a **main campus agent** with:
+
+- System prompt: “You are SCET Virtual Campus AI Guide. Only talk about SCET campus, departments, labs and equipment. Use tools to fetch accurate data.”  
+- Tools: all the APIs above (wrapped as Antigravity tools), plus:  
+  - `web_search` limited to SCET’s own site (optional, for extra context).  
+  - `generate_text` for descriptions, FAQs, safety notes.  
+
+Key capabilities:
+
+1. **Q&A for visitors**  
+   - User: “Where is the Computer Engineering department?”  
+   - Agent: calls `get_departments`, finds CE, returns answer + action (highlight CE in UI).
+
+2. **Smart routing / tour planning**  
+   - User: “I am interested in AI labs, suggest a path.”  
+   - Agent: calls tools to get rooms tagged “AI/ML”, sorts them, returns step-by-step tour (department order + rooms).
+
+3. **Admin content assistant**  
+   - In admin panel, when new room is added, you send name + few fields to Antigravity `generate_text` tool.  
+   - Agent returns: description, 3 FAQs, safety notes → store in DB directly.
+
+4. **Semantic search**  
+   - UI search box sends query to an Antigravity “search campus” tool.  
+   - Agent decides: maybe call `get_rooms` or `get_equipment` and then rank/answer, returning list of IDs + reasoning.
+
+For judges: clearly say “Antigravity is not just a chatbot; it **calls our backend tools** to actually control the explorer and admin workflows.”
+
+***
+
+## 4. 24-hour execution plan with Antigravity
+
+### Hours 0–3: Scope, sample data, and Antigravity config
+
+- Lock on **Virtual Campus Explorer (Computer Engineering problem)**. [scetathon](https://www.scetathon.com/problems)
+- Decide minimal coverage: SCET campus → 2 departments (CE + ME) → 3 rooms each.  
+- Prepare at least placeholder 360 images or normal images.  
+- Define Antigravity agent:  
+  - System prompt.  
+  - Tools schema (names, parameters) matching your APIs.  
+
+### Hours 3–7: Backend + DB + APIs
+
+- Set up Node/Express or Next.js API routes.  
+- Implement DB models and CRUD for Dept/Room/Equipment/InfoTag.  
+- Implement search endpoint (`/api/search`) on tags/name.  
+- Add simple admin auth (JWT / session).
+
+While coding, keep API contracts stable so you can wire them as Antigravity tools once.
+
+### Hours 7–11: Frontend explorer and admin panel
+
+- Pages:  
+  - `/explore`:  
+    - Left: tree (Campus → Dept → Room).  
+    - Center: 360 viewer / image viewer.  
+    - Right/bottom: chat box connected to Antigravity, search box.  
+  - `/admin`:  
+    - Login.  
+    - CRUD UI for departments/rooms/equipment.  
+    - “Generate with AI” button for each description, which triggers Antigravity.  
+
+- When AI answers with recommended room IDs, update UI to:  
+  - Auto-select that department/room in tree.  
+  - Optionally focus camera on that room’s image.
+
+### Hours 11–16: Deep AI integration flows
+
+Implement 3 “hero” flows:
+
+1. **AI guided navigation**  
+   - User types “Show me Computer Engineering labs suitable for first year students.”  
+   - Frontend sends to Antigravity with user-type = “student”.  
+   - Agent calls tools → returns prioritized list → UI highlights path and text explanation.
+
+2. **AI-assisted admin entry**  
+   - Admin adds new “Robotics Lab” with only name + 2 bullet points.  
+   - Click “Generate with AI”: Antigravity returns full description + FAQs.  
+   - Admin can edit and save.
+
+3. **AI search + filter**  
+   - Search bar uses agent “search campus”.  
+   - Agent may call `/api/search` + reasoning to filter by tags like “mechanical”, “AI”, “CNC”.
+
+Ensure: if Antigravity fails or times out, you fallback to basic keyword search and static descriptions.
+
+### Hours 16–21: Polish, evaluation alignment, and reliability
+
+- Ensure requirements explicitly covered:  
+  - Hierarchical navigation. [scetathon](https://www.scetathon.com/problems)
+  - 360° or 3D environment (even with basic mock images now, mention future real photos).  
+  - Interactive tags on equipment.  
+  - Admin interface to add spaces without coding (plus AI auto content). [scetathon](https://www.scetathon.com/problems)
+
+- Add small analytics page for admins:  
+  - Top search terms (from Antigravity logs).  
+  - Most visited rooms.  
+  - This shows “impact + data” for evaluation. [scetathon](https://www.scetathon.com/problems)
+
+- Add clear roles in UI (Visitor vs Admin) and keep flows simple.
+
+### Hours 21–24: Testing + story-telling
+
+- Test 3 demo scripts:  
+  1) Fresh visitor: “Where is CE department? Show me AI & ML lab.”  
+  2) Parent: “I want to see labs related to Mechanical design” → AI suggests tour.  
+  3) Admin: Add new lab with AI-generated description.  
+
+- Prepare pitch focusing on:  
+  - Problem: static maps and text are boring, hard to maintain.  
+  - Solution: AI-first virtual explorer with Antigravity orchestrating real campus data.  
+  - Tech: quick diagram (Client ↔ Backend APIs ↔ Antigravity AI ↔ DB).  
+  - Impact: admissions, NAAC, placements, online events.
+
+***
+
+## 5. How to present the “AI value” clearly
+
+When you explain to judges, emphasize:
+
+- Antigravity as **tool-using agent**: it calls your APIs to fetch real campus data, not hallucinate.  
+- Admin empowerment: they don’t need devs to maintain content; AI generates consistent descriptions from minimal input.  
+- Personalization: Antigravity tailors tours (e.g., “I’m a mechanical aspirant” vs “I love AI”).  
+- Extensibility: same AI agent can later integrate with other SCET systems (attendance, parking) as extra tools.
+
+***
+
+If you tell me your exact stack (e.g., “Next.js + Node + PostgreSQL”) I can send you:
+
+- Suggested folder structure.  
+- Example tool schemas for Antigravity.  
+- 2–3 sample prompts you can actually paste into the agent config.

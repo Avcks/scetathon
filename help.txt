@@ -1,0 +1,187 @@
+Virtual Campus Explorer is the best fit to make AI the hero of your solution and stand out, because you can mix 3D/360° navigation with AI assistants, smart search, and auto-content generation. [scetathon](https://www.scetathon.com/problems)
+
+***
+
+## 1. Problem understanding (with AI twist)
+
+Base brief: [scetathon](https://www.scetathon.com/problems)
+- Hierarchical navigation: Campus → Dept → Room.  
+- 360° photosphere or 3D environment.  
+- Interactive info tags on equipment.  
+- Admin interface to add new spaces without coding.
+
+AI upgrades (your differentiator):  
+- **AI campus guide**: Chatbot that answers questions about any department/room/equipment.  
+- **AI content generator**: Admin uploads a photo + few fields, AI writes descriptions, FAQs, safety notes for that room/equipment.  
+- **Semantic search**: “Show me all labs with CNC machines” → AI filters and highlights relevant rooms.  
+- **Recommendation**: For visitors (parents, first-year students), AI suggests a guided tour path based on interest.
+
+***
+
+## 2. Overall system architecture
+
+Front-end:  
+- React/Next.js web app (embeddable on SCET site as per requirement). [scetathon](https://www.scetathon.com/problems)
+- 360° viewer: `react-three-fiber` + `three.js` or a simpler 360 image viewer (e.g., `react-360-viewer`).  
+- Chat UI and search bar integrated into the explorer.
+
+Backend:  
+- Node.js + Express (or NestJS) for APIs.  
+- Database: PostgreSQL/MySQL (Supabase/Railway) or Firebase Firestore.  
+- AI services:  
+  - LLM API (OpenAI/Anthropic, or any you can legally use) for Q&A, content generation.  
+  - Embeddings for semantic search (store in DB with vector extension or use a hosted vector DB).
+
+Data schema (simplified):  
+- `campuses(id, name, description)`  
+- `departments(id, campus_id, name, desc, image_url)`  
+- `rooms(id, department_id, name, type, image_url, floor, tags[])`  
+- `equipment(id, room_id, name, type, specs_json, image_url)`  
+- `info_nodes(id, parent_type, parent_id, title, content, type)` (for tags, notes, rules)  
+- `admin_users(id, email, role, password_hash)`  
+
+AI content tables:  
+- `ai_generated_content(id, entity_type, entity_id, prompt, content, version)`  
+- `embeddings(id, entity_type, entity_id, vector)` (for semantic search on rooms/equipment).
+
+***
+
+## 3. AI features in detail
+
+### 3.1 AI campus guide chatbot
+
+Flow:  
+- User opens explorer and asks: “Where is the mechanical workshop?”  
+- Frontend sends query + current context (selected campus/department/room) to backend.  
+- Backend:  
+  - Retrieves relevant rooms/equipment using embedding similarity.  
+  - Feeds them to LLM with a structured prompt: “You are SCET campus guide. Use only given context.”  
+- LLM returns natural answer plus suggested navigation actions (e.g., room ID).  
+- Frontend: highlights that room and optionally auto-navigates there.
+
+Impact to mention to judges:  
+- Reduces dependency on physical signboards and manual help desk.  
+- Accessible to parents and new students anytime from website.
+
+### 3.2 AI content generator for admins
+
+Admin panel:  
+- Form: Add Department / Room / Equipment.  
+- Admin fills minimal fields (name, type, a few bullet points).  
+- Button “Generate description & FAQs using AI”.  
+- Backend calls LLM to generate:  
+  - Room description (3–4 lines).  
+  - Use cases.  
+  - Safety instructions.  
+  - FAQs.
+
+Advantages:  
+- Non-technical staff can maintain content “without coding”, aligning with requirement. [scetathon](https://www.scetathon.com/problems)
+- Ensures consistent tone and complete information.
+
+### 3.3 Semantic search and smart filters
+
+Features:  
+- Search bar: “AI, show only labs with 3D printers and CNC.”  
+- Backend converts query to embedding, searches embeddings table, returns top matches.  
+- Frontend filters and visually highlights rooms/equipment on mini-map or list.
+
+This uses AI for **meaning-based** search, not just string matching: “computer lab for graphics” still finds GPU-heavy labs, etc.
+
+***
+
+## 4. 24-hour execution roadmap
+
+### Hours 0–2: Plan and split work
+
+Decide roles:  
+- You: full-stack + AI integration.  
+- Teammate 1: 360/3D viewer + navigation UI.  
+- Teammate 2: Admin dashboard + auth.  
+- Optional teammate 3: Data modeller + seeding sample departments/rooms.
+
+Freeze scope:  
+- 1 campus (SCET) with 2–3 departments (CE, ME, EE).  
+- For each dept, 3–5 rooms with at least 1–2 pieces of equipment.  
+- Core AI features:  
+  - Chatbot with Q&A.  
+  - AI content generation in admin.  
+  - Semantic search filter.
+
+### Hours 2–6: Core backend + DB
+
+- Set up Node/Express project, connect DB (Supabase/Railway).  
+- Implement models & migrations for campus, department, room, equipment, info_nodes.  
+- Implement basic CRUD APIs for these entities.  
+- Add admin auth (JWT or Supabase Auth).  
+- Prepare utilities to call LLM and embedding APIs.
+
+AI endpoints:  
+- `POST /ai/generate-content` → given entity details, return suggested description + FAQs.  
+- `POST /ai/chat` → given user query + optional context, return answer + suggested room/equipment IDs.  
+- `POST /ai/index-entity` → when new room/equipment is created, generate and store embeddings.
+
+### Hours 6–10: Frontend base + navigation
+
+- Setup React/Next.js app, routing for:  
+  - `/` Home + “Enter Virtual Campus Explorer”.  
+  - `/explore` main 360 explorer view.  
+  - `/admin` admin login & dashboard.  
+- Implement hierarchical navigation UI:  
+  - Left pane: Campus → Department → Room tree.  
+  - Main pane: 360 image / simple image viewer of current room.  
+- Add ability to click on tags / hotspots (info_nodes) in the view.
+
+### Hours 10–14: Integrate AI features
+
+- Chat panel on explorer page:  
+  - Text box + chat history.  
+  - Call `/ai/chat` and show answers.  
+  - On answer, if room/equipment IDs returned, highlight them in the tree/list.  
+- Admin panel:  
+  - Forms to add/edit departments, rooms, equipment.  
+  - “Generate with AI” button that calls `/ai/generate-content` and fills fields.  
+- Search bar on top of explorer:  
+  - User types free text; call backend semantic search; filter the side list and highlight.
+
+### Hours 14–20: Polish, data, and performance
+
+- Seed sample data for SCET: 2–3 depts with nice names and labs (e.g., “AI & ML Lab”, “Thermal Engineering Lab”).  
+- Ensure AI prompts are tuned to SCET context (include campus name and typical labs).  
+- Add small **mini-map** (could be just a simple 2D block layout) that shows where you are and jumps when AI recommends a room.  
+- Basic analytics view for admins: number of users, most searched queries, popular rooms.
+
+### Hours 20–24: Testing + pitch
+
+- Run multiple flows:  
+  - User exploring manually.  
+  - User asking AI “Where is Computer Engineering department?”  
+  - Admin adding a new lab using AI content generator.  
+- Fix obvious bugs, ensure no crash when AI fails (fallback text).  
+- Prepare 6–8 slide deck:  
+  1. Problem: Visitors & students struggle to understand campus layout; plain maps are boring.  
+  2. Solution: AI-powered Virtual Campus Explorer.  
+  3. Features: 3D/360 view, AI guide, AI-generated info, smart search.  
+  4. Tech architecture: short diagram (frontend, backend, DB, AI services).  
+  5. Impact: better onboarding, remote exploration, reuse for placements, NAAC, etc.  
+  6. Future scope: multi-language guide, AR navigation on campus, integration with attendance/parking.
+
+***
+
+## 5. How to align with SCETATHON rules and win
+
+- Directly check boxes of the official requirements (navigation, 360/3D, tags, admin interface). [scetathon](https://www.scetathon.com/problems)
+- Clearly show **innovation via AI**, not just a plain viewer:  
+  - AI guide tailored for SCET.  
+  - Admins using AI to maintain information effortlessly.  
+  - Smart semantic search that judges can see in action.  
+- Emphasize practicality:  
+  - Can be embedded on SCET website.  
+  - Can be extended for **virtual admission tours**, alumni visits, and industry guests.  
+- Mention scalability:  
+  - New rooms added via admin → auto indexed by AI, no dev needed.  
+  - Can support multi-campus if SCET adds more institutions.
+
+***
+
+If you tell me your preferred stack (e.g., “Next.js + Node + Supabase + OpenAI”), I can give you a concrete file structure, API route list, and example prompts for the AI parts.
